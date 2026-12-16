@@ -1,5 +1,5 @@
 /* Receitas Manir — service worker (offline + atualização automática) */
-const CACHE = "receitas-manir-v1";
+const CACHE = "receitas-manir-v2";
 const SHELL = [
   "./",
   "./index.html",
