@@ -8,6 +8,8 @@
 **Status anterior (28/11/2026, v1):** publicada em https://mdonato17.github.io/receitas-manir/ — 1.084 receitas (704 doces · 380 salgados: 162 pratos principais, 92 entradas, 126 acompanhamentos). Inclui o blog inteiro da Zaineb (zainebsoven.com, 141 receitas) e 6 receitas de blogs de outros criadores, traduzidas e em g/ml, com crédito e link do original.
 **Pendente:** 147 posts sem receita (lista em `_captura/pendentes.json`). 12 deles têm a receita num blog que bloqueia leitura automática com verificação anti-robô (lista em `_captura/blogs/links_achados.json`) — não contornar; o Manir pode abrir à mão. Busca nas DMs NÃO foi feita.
 
+> **16/12/2026 (tarde) — v4.1 no ar:** 3.596 receitas (1.632 doces · 1.964 salgados), **todas com capa**. 349 novas do YouTube (Eduardo Prado, MasterChef Brasil e outros); 188 capas geradas por IA (188 cr, GO capas-188), conferidas pelo Canby — Verificador de Fatos: 188 de 188 (`_captura/v3/gerar/VEREDITO-FATOS-CAPAS-V3-2026-12-16.md`). Busca tolerante a erro de letra e acento. Pendente: ~296 vídeos bloqueados pelo YouTube (403) ficaram de fora, incluindo o preparo do suflê de goiabada.
+
 ## Onde estão as coisas
 - `index.html` → o app inteiro; as receitas ficam DENTRO dele, entre `REC:INICIO` e `REC:FIM`
 - `fotos/` → foto de cada post (600 px)
