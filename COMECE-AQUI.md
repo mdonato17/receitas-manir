@@ -8,6 +8,8 @@
 **Status anterior (28/11/2026, v1):** publicada em https://mdonato17.github.io/receitas-manir/ — 1.084 receitas (704 doces · 380 salgados: 162 pratos principais, 92 entradas, 126 acompanhamentos). Inclui o blog inteiro da Zaineb (zainebsoven.com, 141 receitas) e 6 receitas de blogs de outros criadores, traduzidas e em g/ml, com crédito e link do original.
 **Pendente:** 147 posts sem receita (lista em `_captura/pendentes.json`). 12 deles têm a receita num blog que bloqueia leitura automática com verificação anti-robô (lista em `_captura/blogs/links_achados.json`) — não contornar; o Manir pode abrir à mão. Busca nas DMs NÃO foi feita.
 
+> **16/12/2026 (noite) — v4.2 no ar:** +2.261 receitas da **Rita Lobo** (site Panelinha: 418 doces, 1.843 salgados; 83 bebidas ficaram de fora), cada uma com a foto real do prato e link do original, **0 crédito**. Total 5.857 (2.050 doces · 3.807 salgados), todas com capa. Classificação por agentes lendo receita a receita (2 lotes feitos por script foram descartados e refeitos). Pipeline em `_captura/v4_rita/` (listar → baixar → imagens → lotes → montar_rita → ../v3/ingp_v3 → rita_ingp).
+
 > **16/12/2026 (tarde) — v4.1 no ar:** 3.596 receitas (1.632 doces · 1.964 salgados), **todas com capa**. 349 novas do YouTube (Eduardo Prado, MasterChef Brasil e outros); 188 capas geradas por IA (188 cr, GO capas-188), conferidas pelo Canby — Verificador de Fatos: 188 de 188 (`_captura/v3/gerar/VEREDITO-FATOS-CAPAS-V3-2026-12-16.md`). Busca tolerante a erro de letra e acento. Pendente: ~296 vídeos bloqueados pelo YouTube (403) ficaram de fora, incluindo o preparo do suflê de goiabada.
 
 ## Onde estão as coisas
