@@ -118,6 +118,7 @@
 .ig{margin:6px 0 10px}
 .ig h5{margin:0 0 6px;font:700 11.5px "Hanken Grotesk",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint)}
 .fg .ig:first-of-type{margin-top:10px}
+.outra{grid-column:1/-1;justify-self:start;margin:0 0 4px;padding:9px 14px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:14px;opacity:.85;cursor:pointer}
 </style>
 </head>
 <body>
@@ -172,6 +173,7 @@ const FACETS=[
 ];
 const SHOW=14;
 const norm=s=>(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+
 let cat="Doce", curso="", query="", soFav=false;
 const fkey=d=>(d.ig||d.yt||d.blog||d.img)+"|"+d.n;
 let FAV=new Set(); try{FAV=new Set(JSON.parse(localStorage.getItem("rm_fav")||"[]"))}catch(e){}
@@ -180,6 +182,31 @@ const ING_G={"Abacate":"Frutas","Abacaxi":"Frutas","Abobrinha":"Legumes e verdur
 const cmp=(a,b)=>a.localeCompare(b,"pt",{sensitivity:"base"});
 const state={}; FACETS.forEach(f=>state[f.key]=new Set());
 const D=D_REC;
+/*BUSCA-V4*/
+const fon=s=>norm(String(s||"").toLowerCase().replace(/ç/g,"s")).replace(/[^a-z0-9]+/g," ")
+ .replace(/ph/g,"f").replace(/[cs]h/g,"x").replace(/lh/g,"li").replace(/nh/g,"ni").replace(/h/g,"")
+ .replace(/qu/g,"c").replace(/k/g,"c").replace(/c(?=[ei])/g,"s").replace(/g(?=[ei])/g,"j").replace(/z/g,"s")
+ .replace(/y/g,"i").replace(/w/g,"v").replace(/eau/g,"o").replace(/ou/g,"u").replace(/(.)\1+/g,"$1").replace(/m\b/g,"n");
+const qword=w=>w.length>=4?w.replace(/(oe|ae)s$/,"ao").replace(/s$/,""):w;
+function hayOf(d){ if(d._h===undefined){ const h=fon(d.n+" "+d.ing.join(" ")+" "+(d.ingp||[]).join(" ")+" "+(d.tipo||[]).join(" ")+" "+d.o+" "+(d.on||""));
+  d._h=" "+h+" "; d._t=[...new Set(h.split(" ").filter(x=>x.length>=3))]; d._n=" "+fon(d.n)+" "; } return d._h; }
+function pdist(w,t,k){ // menor distancia de edicao entre w e algum comeco de t
+  const m=w.length,n=t.length; let prev=[]; for(let j=0;j<=n;j++)prev[j]=j;
+  for(let i=1;i<=m;i++){ const cur=[i]; let lo=i;
+    for(let j=1;j<=n;j++){ cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(w[i-1]===t[j-1]?0:1)); if(cur[j]<lo)lo=cur[j]; }
+    if(lo>k) return k+1; prev=cur; }
+  return Math.min(...prev);
+}
+let QW=[], QFUZ={};
+function setQuery(v){ query=v; QW=fon(v).split(" ").filter(Boolean).map(qword); QFUZ={};
+  QW.forEach(w=>{ if(w.length>=4 && !D.some(d=>hayOf(d).includes(w))) QFUZ[w]=w.length<=7?1:2; }); }
+function searchScore(d){ // -1 nao bate · 0 no nome · 1 em outro campo · 2 por aproximacao
+  if(!QW.length) return 0; const h=hayOf(d); let s=0;
+  for(const w of QW){ if(h.includes(w)){ if(!d._n.includes(w)) s=Math.max(s,1); continue; }
+    const k=QFUZ[w]; if(!k || !d._t.some(t=>t[0]===w[0]&&pdist(w,t,k)<=k)) return -1; s=2; }
+  return s;
+}
+
 const pool=()=>D.filter(d=>d.cat===cat && (cat!=="Salgado" || !curso || d.curso===curso) && (!soFav || FAV.has(fkey(d))));
 
 function valsOf(d,k){if(k==="chef") return [d.on||d.o]; const v=d[k]; return Array.isArray(v)?v:(v?[v]:[]);}
@@ -196,8 +223,7 @@ function matches(d,skip){
     const arr=valsOf(d,f.key);
     const ok=Array.isArray(d[f.key]) ? [...sel].every(s=>arr.includes(s)) : [...sel].some(s=>arr.includes(s));
     if(!ok) return false; }
-  if(query){ const hay=norm(d.n+" "+d.ing.join(" ")+" "+(d.ingp||[]).join(" ")+" "+(d.tipo||"")+" "+d.o+" "+(d.on||""));
-    if(!query.split(/\s+/).every(w=>hay.includes(w))) return false; }
+  if(QW.length && searchScore(d)<0) return false;
   return true;
 }
 const expanded={};
@@ -279,9 +305,12 @@ function render(){
   document.querySelectorAll(".fb").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.f==="1")===soFav?"true":"false"));
   document.getElementById("nFav").textContent=D.filter(d=>d.cat===cat&&FAV.has(fkey(d))).length;
   list=pool().filter(d=>matches(d));
+  if(QW.length){ const sc=new Map(list.map(d=>[d,searchScore(d)])); list.sort((a,b)=>sc.get(a)-sc.get(b)); }
+  const oc=cat==="Doce"?"Salgado":"Doce"; const nOut=QW.length?D.filter(d=>d.cat===oc&&searchScore(d)>=0).length:0;
   document.getElementById("num").textContent=list.length;
   grid.innerHTML=""; shown=0;
   if(!list.length) grid.innerHTML=soFav&&!D.some(d=>d.cat===cat&&FAV.has(fkey(d)))?`<div class="empty"><b>Nenhuma favorita ainda</b>Toque no coração de uma receita para guardar aqui.</div>`:`<div class="empty"><b>Nenhuma receita com essa combinação</b>Tire um dos filtros para ver mais opções.</div>`; else more();
+  if(nOut){ const b=document.createElement("button"); b.className="outra"; b.textContent=`Também há ${nOut} em ${oc==="Doce"?"Doces":"Salgados"} com essa busca · ver`; b.onclick=()=>{cat=oc; curso=""; render(); window.scrollTo(0,0);}; grid.prepend(b); }
   buildFilters(); renderActive(); protbar();
 }
 function renderActive(){
@@ -290,7 +319,7 @@ function renderActive(){
   bar.innerHTML=it.map(([k,v])=>`<span class="actv">${v}<button data-k="${k}" data-v="${v}" aria-label="remover">×</button></span>`).join("");
   bar.querySelectorAll("button").forEach(b=>b.onclick=()=>{state[b.dataset.k].delete(b.dataset.v); render();});
 }
-function clearAll(){ FACETS.forEach(f=>state[f.key].clear()); query=""; document.getElementById("q").value=""; render(); }
+function clearAll(){ FACETS.forEach(f=>state[f.key].clear()); setQuery(""); document.getElementById("q").value=""; render(); }
 new IntersectionObserver(e=>{ if(e[0].isIntersecting && shown<list.length) more(); },{rootMargin:"800px"}).observe(document.querySelector("footer"));
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{ if(cat===t.dataset.cat) return; cat=t.dataset.cat; FACETS.forEach(f=>state[f.key].clear()); try{localStorage.setItem("rm_cat",cat)}catch(e){} render(); window.scrollTo({top:0}); });
 document.querySelectorAll(".sub").forEach(b=>b.onclick=()=>{ curso=b.dataset.c; FACETS.forEach(f=>state[f.key].clear()); render(); });
@@ -300,7 +329,7 @@ grid.addEventListener("click",e=>{ const h=e.target.closest(".heart"); if(!h) re
   const on=FAV.has(k); h.setAttribute("aria-pressed",on); h.setAttribute("aria-label",on?"Tirar dos favoritos":"Favoritar");
   document.getElementById("nFav").textContent=D.filter(d=>d.cat===cat&&FAV.has(fkey(d))).length;
   if(soFav&&!on){ h.closest(".card").remove(); document.getElementById("num").textContent=--list.length; } });
-document.getElementById("q").addEventListener("input",e=>{query=norm(e.target.value.trim()); render();});
+document.getElementById("q").addEventListener("input",e=>{setQuery(e.target.value.trim()); render();});
 document.getElementById("clear").onclick=clearAll; document.getElementById("clear2").onclick=clearAll;
 document.getElementById("fopen").onclick=()=>document.body.classList.add("fopen");
 document.getElementById("fclose").onclick=document.getElementById("fdone").onclick=()=>{document.body.classList.remove("fopen"); window.scrollTo({top:0});};
