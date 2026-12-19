@@ -201,6 +201,15 @@ body.mopen{overflow:hidden}
 .compras li.ok .cn{text-decoration:line-through}
 .compras li.ok .ck{background:var(--acc);border-color:var(--acc)}
 .mbtns{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:18px 24px 0}
+.pp .stt{margin:4px 0 2px;font:700 17px "Hanken Grotesk",sans-serif;color:var(--ink)}
+.pp .st ul{margin:6px 0 0}
+.sok,.sdica{margin:8px 0 0;padding:8px 10px;border-radius:10px;font-size:15px;line-height:1.5}
+.sok{background:#eef4ea}
+.sdica{background:var(--acc-soft)}
+.orig{margin:14px 0 0;color:var(--ink-soft)}
+.orig summary{cursor:pointer;font-weight:600;color:var(--acc);padding:6px 0}
+.ppnote{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--bg-2);font-size:14px;color:var(--ink-soft)}
+.ppload{color:var(--ink-faint);font-size:14px}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);opacity:0;z-index:60;background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;transition:.25s;pointer-events:none}
 #toast.on{opacity:1;transform:translateX(-50%)}
 @media (max-width:820px){
@@ -501,13 +510,26 @@ function baseOf(d){ const r=(d.rend||"").toLowerCase(); let m=/^rende\s+(\d+)$/.
   return {n:4, fonte:"est"}; }
 // ===== modo de preparo em passos claros =====
 const hl=s=>s.replace(/(\d+(?:[.,]\d+)?\s?(?:°|º)\s?C|\d+\s?graus)/g,"<mark>$1</mark>").replace(/(\d+(?:[.,]\d+)?(?:\s*(?:a|-)\s*\d+(?:[.,]\d+)?)?\s*(?:minutos?|min\b|horas?|h\b|segundos?|seg\b))/g,"<mark>$1</mark>");
-function stepsHTML(d){
+function stepsHTML(d,cru){
   const pre=Array.isArray(d.pre)?d.pre:(d.pre?[d.pre]:[]);
   if(!pre.length) return `<p class="nopre">O original não traz o modo de preparo por escrito — veja no vídeo ou no post (link abaixo).</p>`;
   return `<ol class="steps">${pre.map((p,i)=>{ let lab=""; const lm=/^([A-ZÀ-Úa-zà-ú][^:.\d]{1,30}):\s*/.exec(p); if(lm){lab=lm[1]; p=p.slice(lm[0].length);}
     const sent=p.length>150?p.split(/(?<=[.!;])\s+(?=[A-ZÀ-Ú])/):[p];
     const body=sent.length>1?`<ul>${sent.map(s=>`<li>${hl(s)}</li>`).join("")}</ul>`:`<p>${hl(p)}</p>`;
     return `<li class="st" data-i="${i}"><span class="num">${i+1}</span><div>${lab?`<span class="slab">${lab}</span>`:""}${body}</div></li>`; }).join("")}</ol>`; }
+// ===== preparo detalhado (reescrito, carregado sob demanda em preparo/xx.json) =====
+/*PP-V*/const PP_V=25;/*PP-V-FIM*/
+const fnv=s=>{let x=0x811c9dc5;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,0x01000193)>>>0;}return x&255;};
+const PPC={};
+function carregaPP(d){ const ch=fnv(fkey(d)).toString(16).padStart(2,"0");
+  PPC[ch]=PPC[ch]||fetch(`preparo/${ch}.json?v=${PP_V}`).then(r=>r.ok?r.json():{}).catch(()=>({}));
+  return PPC[ch].then(m=>{ const v=m[fkey(d)]; d._pp=v&&v.p&&v.p.length?v.p:null; d._ppr=!!(v&&v.r); }); }
+const qtyIn=(s,k)=>s.replace(/\[\[(.+?)\]\]/g,(m,q)=>{ const r=scaledLine(q.trim(),k).html; return /<b>/.test(r)?r.replace(/\s+$/,""):"<b>"+q+"</b>"; });
+function ppHTML(d,k){
+  return `${d._ppr?`<p class="ppnote">O original quase não descreve o preparo; montamos o passo a passo pelos ingredientes e pelo jeito usual de fazer. Confira no vídeo ou no post do chef.</p>`:""}<ol class="steps pp">${d._pp.map((p,i)=>{ let t=p.t||"", lab=""; const lm=/^([^:]{2,28}):\s*(.+)$/.exec(t); if(lm){lab=lm[1]; t=lm[2];} t=t.charAt(0).toUpperCase()+t.slice(1);
+    const a=(p.a||[]).map(x=>`<li>${qtyIn(hl(x),k)}</li>`).join("");
+    return `<li class="st" data-i="${i}"><span class="num">${i+1}</span><div>${lab?`<span class="slab">${lab}</span>`:""}<p class="stt">${qtyIn(t,k)}</p><ul>${a}</ul>${p.ok?`<p class="sok"><b>Ponto certo:</b> ${qtyIn(hl(p.ok),k)}</p>`:""}${p.dica?`<p class="sdica"><b>Dica:</b> ${qtyIn(hl(p.dica),k)}</p>`:""}</div></li>`; }).join("")}</ol>
+  <details class="orig"><summary>Ver o texto original do chef</summary>${stepsHTML(d,true)}</details>`; }
 function ingsHTML(d,k){
   const groups=[]; let cur=null;
   let hdr="";
@@ -539,14 +561,15 @@ function drawRec(){ const d=atual, b=baseOf(d), k=pessoas/b.n;
    <p class="bnote">${b.fonte==="orig"?`A receita original rende <b>${b.n}</b> ${b.n>1?"porções":"porção"}${d.rend&&!/^rende/i.test(d.rend)?` (${d.rend})`:""}.`:b.fonte==="voce"?`Você marcou que a original serve <b>${b.n}</b>. <button type="button" class="lk" id="mbase">mudar</button>`:`O original não diz quantas pessoas serve — calculei como se servisse <b>4</b>. <button type="button" class="lk" id="mbase">Sei quantas serve</button>`}
    ${noq?" Esta receita não traz quantidades, então as medidas ficam a olho.":""}</p></div>
   <div class="mcols"><section class="mings"><h3>Ingredientes</h3>${ingsHTML(d,k)}</section>
-   <section class="mpre"><h3>Modo de preparo</h3>${stepsHTML(d)}</section></div>
+   <section class="mpre"><h3>Modo de preparo</h3>${d._pp?ppHTML(d,k):stepsHTML(d)}${d._pp===undefined&&d.pre&&d.pre.length?`<p class="ppload">Carregando o passo a passo detalhado…</p>`:""}</section></div>
   <div class="madd"><p>${inMenu?`No seu menu como <b>${inMenu.c}</b>.`:"Colocar no meu menu como:"}</p><div class="maddb">${inMenu?`<button type="button" class="btn" id="mrem">Tirar do menu</button>`:CURSOS3.map(c=>`<button type="button" class="btn${c===cursoPad(d)?" acc":""}" data-c="${c}">${c}</button>`).join("")}</div></div>
   <p class="src">${d.yt?`<a href="${d.yt}" target="_blank" rel="noopener">Ver o vídeo ↗</a>`:""}${d.yt&&(d.ig||d.blog)?" · ":""}${d.ig?`<a href="${d.ig}" target="_blank" rel="noopener">Ver o post original ↗</a>`:""}${d.ig&&d.blog?" · ":""}${d.blog?`<a href="${d.blog}" target="_blank" rel="noopener">Receita original ↗</a>`:""}</p>`;
   MB.querySelectorAll(".stp button").forEach(x=>x.onclick=()=>{ pessoas=Math.max(1,Math.min(50,pessoas+(+x.dataset.d))); const y=M.querySelector(".sheet").scrollTop; drawRec(); M.querySelector(".sheet").scrollTop=y; });
   const mb=MB.querySelector("#mbase"); if(mb) mb.onclick=()=>{ const v=prompt("Esta receita, do jeito que está escrita, serve quantas pessoas?", String(b.n)); const n=parseInt(v,10); if(n>0&&n<100){ BASE[fkey(d)]=n; try{localStorage.setItem("rm_base",JSON.stringify(BASE))}catch(e){} drawRec(); } };
   MB.querySelectorAll(".maddb [data-c]").forEach(x=>x.onclick=()=>{ MENU.it.push({k:fkey(d),c:x.dataset.c}); saveMenu(); drawRec(); toast(`Adicionado ao menu como ${x.dataset.c}`); });
   const mr=MB.querySelector("#mrem"); if(mr) mr.onclick=()=>{ MENU.it=MENU.it.filter(x=>x.k!==fkey(d)); saveMenu(); drawRec(); };
-  MB.querySelectorAll(".st").forEach(li=>li.onclick=()=>li.classList.toggle("feito")); }
+  MB.querySelectorAll(".st").forEach(li=>li.onclick=()=>li.classList.toggle("feito"));
+  if(d._pp===undefined&&d.pre&&d.pre.length) carregaPP(d).then(()=>{ if(atual===d){ const y=M.querySelector(".sheet").scrollTop; drawRec(); M.querySelector(".sheet").scrollTop=y; } }); }
 M.addEventListener("click",e=>{ if(e.target===M||e.target.closest(".mx")) closeRec(); });
 addEventListener("keydown",e=>{ if(e.key==="Escape"){ if(!M.hidden) closeRec(); else if(!C.hidden) closeMenu(); } });
 addEventListener("popstate",()=>{ if(!M.hidden){ abertoPorHist=false; closeRec(true); } else if(!C.hidden){ menuHist=false; closeMenu(true); } });
