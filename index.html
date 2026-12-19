@@ -453,7 +453,7 @@ const UNITS=[["kg","g",1000],["quilos?","g",1000],["gramas?","g",1],["g","g",1],
  ["colher(?:es)?\\s*\\(sopa\\)","colher de sopa",1],["colher(?:es)?\\s*de\\s*sopa","colher de sopa",1],["colher(?:es)?\\s*\\(ch[áa]\\)","colher de chá",1],["colher(?:es)?\\s*de\\s*ch[áa]","colher de chá",1],
  ["colher(?:es)?\\s*\\(caf[ée]\\)","colher de café",1],["colher(?:es)?\\s*de\\s*caf[ée]","colher de café",1],["colher(?:es)?","colher",1],
  ["dentes?","dente",1],["maços?","maço",1],["latas?","lata",1],["pitadas?","pitada",1],["fatias?","fatia",1],["folhas?","folha",1],["ramos?","ramo",1],
- ["unidades?","unidade",1],["pacotes?","pacote",1],["copos?","copo",1],["caixas?","caixa",1],["potes?","pote",1],["tabletes?","tablete",1],["talos?","talo",1],
+ ["unidades?","unidade",1],["pacotes?","pacote",1],["copos?\\s*(?:\\(?americanos?\\)?)?","copo",1],["caixinhas?","caixa",1],["caixas?","caixa",1],["potes?","pote",1],["tabletes?","tablete",1],["talos?","talo",1],
  ["punhados?","punhado",1],["cubos?","cubo",1],["envelopes?","envelope",1],["ninhos?","ninho",1],["scoops?","scoop",1],["fios?","fio",1],["gotas?","gota",1]
 ].map(([r,k,f])=>[new RegExp("^("+r+")(?![a-zà-ú])","i"),k,f]);
 const PLU={"xícara":"xícaras","colher":"colheres","dente":"dentes","maço":"maços","lata":"latas","pitada":"pitadas","fatia":"fatias","folha":"folhas","ramo":"ramos","unidade":"unidades","pacote":"pacotes","copo":"copos","caixa":"caixas","pote":"potes","tablete":"tabletes","talo":"talos","punhado":"punhados","cubo":"cubos","envelope":"envelopes","ninho":"ninhos","scoop":"scoops","fio":"fios","gota":"gotas"};
@@ -465,7 +465,7 @@ function plural(u,v){ // ajusta singular/plural da primeira palavra da unidade
 const CONT=new Set(["dente","unidade","fatia","folha","ramo","lata","pacote","caixa","pote","tablete","talo","cubo","envelope","ninho","maço","gota","scoop"]);
 const NICE=[[0,""],[.25,"¼"],[1/3,"⅓"],[.5,"½"],[2/3,"⅔"],[.75,"¾"],[1,""]];
 function fmt(v,uk){
-  if(uk==="g"||uk==="ml"){ const r=v<10?Math.round(v*2)/2:v<100?Math.round(v/5)*5:Math.round(v/10)*10;
+  if(uk==="g"||uk==="ml"){ const r=v<5?Math.round(v*2)/2:v<20?Math.round(v):Math.round(v/5)*5;
     return String(r).replace(".",","); }
   if((uk===""||uk==="un"||CONT.has(uk))&&v>=1) return String(Math.round(v));
   let w=Math.floor(v), f=v-w, best=NICE[0], bd=9; for(const n of NICE){ const d=Math.abs(f-n[0]); if(d<bd){bd=d;best=n;} }
@@ -483,7 +483,36 @@ function parseIng(line){ // {lab, pre, v, v2, uk, f, unitTxt, rest} — pre = tu
   out.uk=""; out.f=1; out.unitTxt="";
   for(const [rx,k,f] of UNITS){ const m=rx.exec(t2); if(m){ out.uk=k; out.f=f; out.unitTxt=m[1]; t2=t2.slice(m[1].length); break; } }
   out.gap=out.unitTxt?sp:(t.match(/^\s*/)[0]); out.rest=out.unitTxt?t2:t.slice(out.gap.length);
+  const m=metrico(out); if(m){ out.uk=m[0]; out.f=m[1]; out.conv=true; out.rest=out.rest.replace(/^\s*(?:bem\s+)?(?:cheias?|rasas?|niveladas?|rasinhas?)\b/i,""); }
   return out; }
+// ===== medidas caseiras -> gramas ou ml (ordem do dono: ingrediente sempre em g ou ml) =====
+const VOL={"xícara":240,"colher de sopa":15,"colher":15,"colher de chá":5,"colher de café":2.5,"copo":200};
+const DENS=[ // [nome, gramas por ml] — o primeiro que casar vence; liquido = ml
+ [/leite condensado/,1.3],[/doce de leite/,1.3],[/leite de coco em p[óo]/,.45],[/leite em p[óo]/,.46],[/creme de leite|leite de coco|leite|nata\b/,0],
+ [/a[çc][úu]car mascavo/,.65],[/a[çc][úu]car demerara/,.8],[/a[çc][úu]car cristal/,.83],[/a[çc][úu]car de confeiteiro|a[çc][úu]car impalp/,.5],[/a[çc][úu]car|ado[çc]ante|xilitol|eritritol/,.75],
+ [/farinha de am[êe]ndoa|farinha de castanha|farinha de coco/,.42],[/farinha de mandioca|farofa|farinha de milho/,.6],[/farinha|fub[áa]|trigo/,.5],
+ [/amido|maisena|polvilho|f[ée]cula|goma de tapioca|tapioca/,.6],[/aveia|granola/,.35],[/coco ralado|coco em flocos/,.35],
+ [/cacau|chocolate em p[óo]|achocolatado|caf[ée] em p[óo]|caf[ée] sol[úu]vel|ch[áa] matcha|matcha/,.38],[/gotas de chocolate|chocolate picado|chocolate|confeito|granulado/,.65],
+ [/manteiga|margarina|banha|gordura vegetal|ghee/,.9],[/extrato de tomate|massa de tomate|pasta de tomate|concentrado de tomate/,1.1],
+ [/salsinha|salsa\b|cebolinha|coentro fresco|folhas de coentro|manjeric[ãa]o|hortel[ãa]|tomilho|alecrim|endro|dill|estrag[ãa]o|s[áa]lvia/,.25],
+ [/alcaparra|azeitona|tomate.?cereja|tomate sweet|tomatinho/,.6],[/raspas? de/,.4],[/polenta|milho para pipoca|milho de pipoca|canjica|sagu/,.75],
+ [/caf[ée] instant[âa]neo/,.38],[/alho em p|p[óo] de alho|cebola em p|semente de coentro|sementes? de erva|sementes? de cominho|mostarda em gr/,.45],[/requeij[ãa]o|cream cheese|ricota|iogurte|coalhada|maionese|mostarda|ketchup|pasta de amendoim|tahine|creme de avel/,1],
+ [/mel\b|melado|glucose|xarope de milho|calda de/,1.4],
+ [/parmes[ãa]o|queijo ralado|pecorino|grana padano/,.4],[/mu[çs]arela|queijo/,.42],
+ [/arroz|lentilha|gr[ãa]o.de.bico|ervilha seca|quinoa|cuscuz|trigo para kibe|triguilho/,.8],[/feij[ãa]o/,.75],
+ [/nozes|castanha|am[êe]ndoa|amendoim|pistache|avel[ãa]|macad[âa]mia|pinh[ãa]o/,.55],[/uvas?.passas?|passas|frutas secas|damasco|tâmara|t[âa]mara|cranberr/,.63],
+ [/chia|linha[çc]a|gergelim|sementes|psyllium/,.65],[/sal grosso/,1.1],[/sal\b/,1.2],[/bicarbonato/,.95],[/fermento biol[óo]gico|fermento seco|levedura/,.65],[/fermento/,.9],
+ [/gelatina/,.6],[/canela|p[áa]prica|cominho|curry|c[úu]rcuma|a[çc]afr[ãa]o|noz.moscada|pimenta|or[ée]gano|ervas|tempero|colorau|gengibre em p/,.45],
+ [/[áa]gua|caldo|suco|[óo]leo|azeite|vinho|vinagre|cacha[çc]a|conhaque|rum|vodka|licor|cerveja|sak[êe]|saqu[êe]|caf[ée]|ch[áa]\b|molho|shoyu|ess[êe]ncia|extrato|baunilha|bebida|limonada|xarope/,0]];
+const PACOTE=[[/leite condensado/,"g",395],[/creme de leite/,"g",[200,300]],[/doce de leite/,"g",400],[/milho/,"g",170],[/ervilha/,"g",170],[/atum/,"g",120],[/sardinha/,"g",125],[/tomate/,"g",400],[/leite de coco/,"ml",200],[/gelatina incolor/,"g",12],[/fermento biol/,"g",10]];
+function metrico(o){ if(!o.uk) return null; const nome=(o.rest||"").toLowerCase();
+  if(VOL[o.uk]){ let best=null,bi=1e9; for(const [rx,d] of DENS){ const mm=rx.exec(nome); if(mm&&mm.index<bi){bi=mm.index;best=d;} }
+    if(best!==null) return best?["g",VOL[o.uk]*best]:["ml",VOL[o.uk]];
+    if(/picad|ralad|cubos|fatiad|rodelas|desfiad|amassad|triturad|mo[íi]d|esfarelad|lascas|tiras|cozid|congelad|folhas/.test(nome)) return ["g",VOL[o.uk]*.55];
+    return ["ml",VOL[o.uk]]; }
+  if(o.uk==="lata"||o.uk==="caixa"){ for(const [rx,u,q] of PACOTE) if(rx.test(nome)) return [u,Array.isArray(q)?(o.uk==="caixa"?q[0]:q[1]):q]; }
+  if(o.uk==="envelope"){ for(const [rx,u,q] of PACOTE) if(/gelatina incolor|fermento biol/.test(nome)&&rx.test(nome)) return [u,q]; }
+  return null; }
 function scaleInner(txt,k){ // numeros de peso/volume no meio do texto ("cerca de 800 a 900 g")
   return txt.replace(/(\d+(?:[.,]\d+)?)(\s*(?:a|-)\s*(\d+(?:[.,]\d+)?))?\s*(kg|g|ml|l)\b(?!\s*%)/g,(m,a,_,b,u)=>{
     const uk=(u==="kg"||u==="g")?"g":"ml"; const f1=x=>fmt(parseFloat(x.replace(",","."))*k*(u==="kg"||u==="l"?1000:1),uk);
@@ -494,7 +523,7 @@ function scaledLine(line,k){
     if(m&&k!==1){ const n=numAt(p.body.slice(m[1].length)); if(n){ const v=n[0]*k, tail=p.body.slice(m[1].length+n[1]);
       return {lab:p.lab,html:m[1]+"<b>"+fmt(v,"")+"</b>"+pluralNome(tail,n[0],v),q:true}; } }
     return {lab:p.lab,html:(k===1?p.body:scaleInner(p.body,k)),q:false}; }
-  if(k===1) return {lab:p.lab,html:p.body,q:true};
+  if(k===1&&!p.conv) return {lab:p.lab,html:p.body,q:true};
   let v=p.v*k, v2=p.v2!==undefined?p.v2*k:undefined, unit=p.unitTxt, uk=p.uk;
   if(uk==="g"||uk==="ml"){ v*=p.f; if(v2!==undefined)v2*=p.f; unit=uk; if(v>=1000&&(v2===undefined||v2>=1000)){ v/=1000; if(v2!==undefined)v2/=1000; unit=uk==="g"?"kg":"l"; uk="x"; } }
   const q=(uk==="x"?String(Math.round(v*10)/10).replace(".",","):fmt(v,uk))+(v2!==undefined?p.sep+(uk==="x"?String(Math.round(v2*10)/10).replace(".",","):fmt(v2,uk)):"");
@@ -518,13 +547,13 @@ function stepsHTML(d,cru){
     const body=sent.length>1?`<ul>${sent.map(s=>`<li>${hl(s)}</li>`).join("")}</ul>`:`<p>${hl(p)}</p>`;
     return `<li class="st" data-i="${i}"><span class="num">${i+1}</span><div>${lab?`<span class="slab">${lab}</span>`:""}${body}</div></li>`; }).join("")}</ol>`; }
 // ===== preparo detalhado (reescrito, carregado sob demanda em preparo/xx.json) =====
-/*PP-V*/const PP_V=195;/*PP-V-FIM*/
+/*PP-V*/const PP_V=269;/*PP-V-FIM*/
 const fnv=s=>{let x=0x811c9dc5;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,0x01000193)>>>0;}return x&255;};
 const PPC={};
 function carregaPP(d){ const ch=fnv(fkey(d)).toString(16).padStart(2,"0");
   PPC[ch]=PPC[ch]||fetch(`preparo/${ch}.json?v=${PP_V}`).then(r=>r.ok?r.json():{}).catch(()=>({}));
   return PPC[ch].then(m=>{ const v=m[fkey(d)]; d._pp=v&&v.p&&v.p.length?v.p:null; d._ppr=!!(v&&v.r); }); }
-const qtyIn=(s,k)=>s.replace(/\[\[(.+?)\]\]/g,(m,q)=>{ const r=scaledLine(q.trim(),k).html; return /<b>/.test(r)?r.replace(/\s+$/,""):"<b>"+q+"</b>"; });
+const qtyIn=(s,k)=>s.replace(/\[\[(.+?)\]\]/g,(m,q,off,str)=>{ const ctx=str.slice(off+m.length,off+m.length+60).replace(/<[^>]*>/g,"").replace(/\|/g," ").split(/\[\[|[,.;:]|\s(?:em|e|com|até|para|ou|no|na|sobre)\s/)[0]; const r=scaledLine(q.trim()+"|||"+ctx,k).html.split("|||")[0]; return /<b>/.test(r)?r.replace(/\s+$/,""):"<b>"+q+"</b>"; });
 function ppHTML(d,k){
   return `${d._ppr?`<p class="ppnote">O original quase não descreve o preparo; montamos o passo a passo pelos ingredientes e pelo jeito usual de fazer. Confira no vídeo ou no post do chef.</p>`:""}<ol class="steps pp">${d._pp.map((p,i)=>{ let t=p.t||"", lab=""; const lm=/^([^:]{2,28}):\s*(.+)$/.exec(t); if(lm){lab=lm[1]; t=lm[2];} t=t.charAt(0).toUpperCase()+t.slice(1);
     const a=(p.a||[]).map(x=>`<li>${qtyIn(hl(x),k)}</li>`).join("");
