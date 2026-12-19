@@ -549,7 +549,7 @@ function stepsHTML(d,cru){
     const body=sent.length>1?`<ul>${sent.map(s=>`<li>${hl(s)}</li>`).join("")}</ul>`:`<p>${hl(p)}</p>`;
     return `<li class="st" data-i="${i}"><span class="num">${i+1}</span><div>${lab?`<span class="slab">${lab}</span>`:""}${body}</div></li>`; }).join("")}</ol>`; }
 // ===== preparo detalhado (reescrito, carregado sob demanda em preparo/xx.json) =====
-/*PP-V*/const PP_V=2879;/*PP-V-FIM*/
+/*PP-V*/const PP_V=3079;/*PP-V-FIM*/
 const fnv=s=>{let x=0x811c9dc5;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,0x01000193)>>>0;}return x&255;};
 const PPC={};
 function carregaPP(d){ const ch=fnv(fkey(d)).toString(16).padStart(2,"0");
