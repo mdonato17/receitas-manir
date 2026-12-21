@@ -555,7 +555,9 @@ const PPC={};
 function carregaPP(d){ const ch=fnv(fkey(d)).toString(16).padStart(2,"0");
   PPC[ch]=PPC[ch]||fetch(`preparo/${ch}.json?v=${PP_V}`).then(r=>r.ok?r.json():{}).catch(()=>({}));
   return PPC[ch].then(m=>{ const v=m[fkey(d)]; d._pp=v&&v.p&&v.p.length?v.p:null; d._ppr=!!(v&&v.r); }); }
-const qtyIn=(s,k)=>s.replace(/\[\[(.+?)\]\]/g,(m,q,off,str)=>{ const ctx=str.slice(off+m.length,off+m.length+60).replace(/<[^>]*>/g,"").replace(/\|/g," ").split(/\[\[|[,.;:]|\s(?:em|e|com|até|para|ou|no|na|sobre)\s/)[0]; const r=scaledLine(q.trim()+"|||"+ctx,k).html.split("|||")[0]; return /<b>/.test(r)?r.replace(/\s+$/,""):"<b>"+q+"</b>"; });
+const RXMED=/(^|[^\[\w])((?:\d+\s?[½¼¾⅓⅔]|\d+(?:[.,]\d+)?(?:\/\d+)?|[½¼¾⅓⅔]|uma|um|meia|meio|duas|dois|três)\s+(?:de\s+)?(?:x[íi]caras?|colher(?:es)?|copos?)(?:\s*\((?:sopa|ch[áa]|caf[ée])\)|\s+de\s+(?:sopa|ch[áa]|caf[ée]))?)(?![^\[]*\]\])/gi;
+const marcaMed=s=>s.replace(RXMED,(m,a,q)=>a+"[["+q+"]]");
+const qtyIn=(s,k)=>marcaMed(s).replace(/\[\[(.+?)\]\]/g,(m,q,off,str)=>{ const ctx=str.slice(off+m.length,off+m.length+60).replace(/<[^>]*>/g,"").replace(/\|/g," ").split(/\[\[|[,.;:]|\s(?:em|e|com|até|para|ou|no|na|sobre)\s/)[0]; const r=scaledLine(q.trim()+"|||"+ctx,k).html.split("|||")[0]; return /<b>/.test(r)?r.replace(/\s+$/,""):"<b>"+q+"</b>"; });
 function ppHTML(d,k){
   return `${d._ppr?`<p class="ppnote">O original quase não descreve o preparo; montamos o passo a passo pelos ingredientes e pelo jeito usual de fazer. Confira no vídeo ou no post do chef.</p>`:""}<ol class="steps pp">${d._pp.map((p,i)=>{ let t=p.t||"", lab=""; const lm=/^([^:]{2,28}):\s*(.+)$/.exec(t); if(lm){lab=lm[1]; t=lm[2];} t=t.charAt(0).toUpperCase()+t.slice(1);
     const a=(p.a||[]).map(x=>`<li>${qtyIn(hl(x),k)}</li>`).join("");
