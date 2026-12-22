@@ -212,6 +212,19 @@ body.mopen{overflow:hidden}
 .ppload{color:var(--ink-faint);font-size:14px}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);opacity:0;z-index:60;background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;transition:.25s;pointer-events:none}
 #toast.on{opacity:1;transform:translateX(-50%)}
+header{position:relative}
+.instbtn{position:absolute;top:calc(14px + env(safe-area-inset-top));right:16px;display:inline-flex;align-items:center;gap:7px;border:none;border-radius:999px;padding:9px 14px;background:var(--acc);color:#fff;font:700 13.5px "Hanken Grotesk",sans-serif;cursor:pointer;box-shadow:0 8px 20px -10px rgba(0,0,0,.45)}
+.instbtn svg{width:16px;height:16px}
+.instbtn[hidden]{display:none}
+#rinst{padding:18px;align-items:center}
+#rinst .sheet{width:min(460px,100%);height:auto;max-height:calc(100dvh - 36px);border-radius:22px;padding:26px 24px 24px}
+#rinst h2{font-family:"Fraunces",Georgia,serif;font-weight:600;font-size:26px;margin:0 0 6px;line-height:1.1}
+#rinst p{margin:0 0 14px;color:var(--ink-soft)}
+#rinst ol{margin:0 0 16px;padding-left:22px}
+#rinst li{margin:0 0 12px;font-size:16.5px;line-height:1.4}
+#rinst .aviso{background:var(--bg-2);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--ink);margin:0 0 16px}
+#rinst .ok{width:100%;border:none;border-radius:14px;padding:14px;background:var(--ink);color:#fff;font:700 15.5px "Hanken Grotesk",sans-serif;cursor:pointer}
+#rinst .ico{display:inline-block;vertical-align:-4px;width:20px;height:20px}
 @media (max-width:820px){
  .ovl{padding:0;align-items:stretch}
  .sheet,#rmenu .sheet{border-radius:0;max-height:none;height:100dvh;width:100%}
@@ -263,6 +276,7 @@ body.mopen{overflow:hidden}
 <button type="button" class="menubtn" id="menubtn" aria-label="Meu menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg>Meu menu <span class="n">0</span></button>
 <div class="ovl" id="rmodal" hidden><div class="sheet" role="dialog" aria-modal="true" aria-label="Receita"><button type="button" class="mx" aria-label="Fechar">×</button><div id="rmbody"></div></div></div>
 <div class="ovl" id="rmenu" hidden><div class="sheet" role="dialog" aria-modal="true" aria-label="Meu menu"><div id="rmenubody"></div></div></div>
+<div class="ovl" id="rinst" hidden><div class="sheet" role="dialog" aria-modal="true" aria-label="Instalar o app"><div id="rinstbody"></div></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <!--HTML-V5-FIM-->
 
@@ -674,6 +688,45 @@ function card(d){
       <button type="button" class="vr" data-open="${d._i}">Ver receita</button>
     </div></article>`;
 }
+/* INSTALAR O APP */
+(function(){
+  const ja=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+  if(ja) return;
+  const ua=navigator.userAgent||"";
+  const ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  const dentro=/Instagram|FBAN|FBAV|FB_IAB|WhatsApp|Line\/|GSA\//.test(ua);
+  let evt=null;
+  const H=document.querySelector("header"); if(!H) return;
+  const b=document.createElement("button"); b.type="button"; b.className="instbtn"; b.id="instbtn";
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Instalar o app';
+  H.appendChild(b);
+  const O=document.getElementById("rinst"), OB=document.getElementById("rinstbody");
+  const share='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="m7 7 5-5 5 5"/><path d="M5 11v9h14v-9"/></svg>';
+  function abre(){
+    let h;
+    if(ios){
+      h='<h2>Instalar no iPhone</h2><p>Leva 10 segundos e o app fica na tela do seu celular, como qualquer outro.</p>'+
+        (dentro?'<p class="aviso">Você abriu o link dentro de outro app (WhatsApp ou Instagram). Primeiro toque em <b>⋯</b> e escolha <b>Abrir no Safari</b>.</p>':'')+
+        '<ol><li>Toque no botão <b>Compartilhar</b> '+share+' na barra de baixo do Safari.</li><li>Role a lista e toque em <b>Adicionar à Tela de Início</b>.</li><li>Toque em <b>Adicionar</b>, no canto de cima.</li></ol>';
+    } else {
+      h='<h2>Instalar o app</h2><p>O app fica na tela do seu celular, como qualquer outro.</p>'+
+        (dentro?'<p class="aviso">Você abriu o link dentro de outro app (WhatsApp ou Instagram). Primeiro toque em <b>⋮</b> e escolha <b>Abrir no Chrome</b>.</p>':'')+
+        '<ol><li>Toque nos <b>três pontinhos ⋮</b>, no canto de cima do navegador.</li><li>Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li><li>Confirme em <b>Instalar</b>.</li></ol>';
+    }
+    OB.innerHTML=h+'<button type="button" class="ok">Entendi</button>';
+    OB.querySelector(".ok").onclick=fecha;
+    O.hidden=false; document.body.classList.add("mopen");
+  }
+  function fecha(){ O.hidden=true; if(M.hidden&&C.hidden) document.body.classList.remove("mopen"); }
+  O.addEventListener("click",e=>{ if(e.target===O) fecha(); });
+  addEventListener("keydown",e=>{ if(e.key==="Escape"&&!O.hidden) fecha(); });
+  addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); evt=e; });
+  addEventListener("appinstalled",()=>{ b.hidden=true; evt=null; toast("App instalado"); });
+  b.onclick=async()=>{
+    if(evt){ evt.prompt(); try{ const r=await evt.userChoice; if(r&&r.outcome==="accepted") b.hidden=true; }catch(e){} evt=null; }
+    else abre();
+  };
+})();
 /*UI-V5-FIM*/
 try{ const c=localStorage.getItem("rm_cat"); if(c==="Doce"||c==="Salgado") cat=c; }catch(e){}
 render();
